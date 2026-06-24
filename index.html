@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>EduSync – Smart Timetable Scheduler</title>
+<style>
+  /* ── Tokens ── */
+  :root {
+    --olive:       #6b7c3a;
+    --olive-light: #8a9e4a;
+    --olive-dim:   #4e5c29;
+    --olive-faint: #e8eddb;
+    --bg:          #ffffff;
+    --surface:     #f4f7ed;
+    --surface2:    #eaefdb;
+    --border:      #c8d3a4;
+    --text:        #1a1f0e;
+    --text-sub:    #4a5230;
+    --text-inv:    #ffffff;
+    --danger:      #b94040;
+    --danger-bg:   #fbeaea;
+    --success:     #3a7a3a;
+    --success-bg:  #e8f4e8;
+    --shadow:      0 2px 12px rgba(107,124,58,0.10);
+    --shadow-md:   0 4px 24px rgba(107,124,58,0.16);
+    --radius:      10px;
+    --radius-lg:   16px;
+    --transition:  0.22s cubic-bezier(.4,0,.2,1);
+  }
+  [data-theme="dark"] {
+    --bg:          #0e0f0a;
+    --surface:     #181c0e;
+    --surface2:    #222812;
+    --border:      #3a4520;
+    --text:        #e8eddb;
+    --text-sub:    #9aaa70;
+    --text-inv:    #0e0f0a;
+    --olive-faint: #1e2610;
+    --danger:      #e06060;
+    --danger-bg:   #2a1212;
+    --success:     #5cb85c;
+    --success-bg:  #0f1f0f;
+    --shadow:      0 2px 12px rgba(0,0,0,0.4);
+    --shadow-md:   0 4px 24px rgba(0,0,0,0.55);
+  }
+
+  /* ── Reset ── */
+  *, *::before, *::after { box-sizing: border-box; margin:0; padding:0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    transition: background var(--transition), color var(--transition);
+  }
+  input, select, button { font-family: inherit; }
+
+  /* ── Topbar ── */
+  .topbar {
+    position: sticky; top:0; z-index:100;
+    background: var(--surface);
+    border-bottom: 1.5px solid var(--border);
+    box-shadow: var(--shadow);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 28px; height: 60px;
+    transition: background var(--transition), border-color var(--transition);
+  }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 1.45rem; font-weight: 800; letter-spacing:-0.03em;
+    color: var(--olive);
+  }
+  .logo-leaf {
+    width:32px; height:32px; display:flex; align-items:center; justify-content:center;
+  }
+  .logo-leaf svg { width:32px; height:32px; }
+  .topbar-right { display:flex; align-items:center; gap:14px; }
+  .user-badge {
+    display:none; align-items:center; gap:8px;
+    background: var(--olive-faint); border:1.5px solid var(--border);
+    border-radius:20px; padding:4px 14px 4px 8px;
+    font-size:0.85rem; font-weight:600; color:var(--olive-dim);
+  }
+  .user-badge.show { display:flex; }
+  .user-badge .avatar {
+    width:26px; height:26px; border-radius:50%;
+    background: var(--olive); color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    font-size:0.8rem; font-weight:700;
+  }
+  .btn-icon {
+    background:none; border:none; cursor:pointer;
+    color:var(--text-sub); padding:6px; border-radius:8px;
+    display:flex;align-items:center;justify-content:center;
+    transition:background var(--transition),color var(--transition);
+  }
+  .btn-icon:hover { background:var(--surface2); color:var(--olive); }
+  .btn-sm {
+    display:none; padding:7px 16px; border-radius:8px; font-size:0.82rem;
+    font-weight:600; cursor:pointer; border:1.5px solid var(--border);
+    background:var(--surface2); color:var(--text);
+    transition:all var(--transition);
+  }
+  .btn-sm:hover { border-color:var(--olive); color:var(--olive); }
+  .btn-sm.show { display:inline-flex; align-items:center; gap:6px; }
+
+  /* ── Main layout ── */
+  .main { max-width:1100px; margin:0 auto; padding:40px 20px 80px; }
+
+  /* ── Auth Screen ── */
+  #screen-auth {
+    display:flex; flex-direction:column; align-items:center;
+    justify-content:center; min-height:calc(100vh - 60px);
+    padding:40px 20px;
+  }
+  .auth-hero { text-align:center; margin-bottom:48px; }
+  .auth-hero h1 {
+    font-size:2.5rem; font-weight:900; color:var(--olive);
+    letter-spacing:-0.04em; line-height:1.1; margin-bottom:10px;
+  }
+  .auth-hero p { color:var(--text-sub); font-size:1.05rem; max-width:420px; }
+  .role-cards { display:flex; gap:24px; flex-wrap:wrap; justify-content:center; }
+  .role-card {
+    background:var(--surface); border:2px solid var(--border);
+    border-radius:var(--radius-lg); padding:36px 40px;
+    width:240px; text-align:center; cursor:pointer;
+    transition:all var(--transition); box-shadow:var(--shadow);
+  }
+  .role-card:hover { border-color:var(--olive); box-shadow:var(--shadow-md); transform:translateY(-3px); }
+  .role-card .icon {
+    width:64px;height:64px; border-radius:50%;
+    background:var(--olive-faint); margin:0 auto 18px;
+    display:flex;align-items:center;justify-content:center;
+    border:2px solid var(--border);
+  }
+  .role-card .icon svg { width:32px;height:32px;color:var(--olive); fill:none;stroke:var(--olive);stroke-width:1.8; }
+  .role-card h3 { font-size:1.2rem; font-weight:700; margin-bottom:6px; color:var(--text); }
+  .role-card p { font-size:0.85rem; color:var(--text-sub); }
+
+  /* ── Login Form ── */
+  #screen-login {
+    display:none; flex-direction:column; align-items:center;
+    justify-content:center; min-height:calc(100vh - 60px); padding:40px 20px;
+  }
+  .form-card {
+    background:var(--surface); border:1.5px solid var(--border);
+    border-radius:var(--radius-lg); padding:40px; width:100%; max-width:400px;
+    box-shadow:var(--shadow-md);
+  }
+  .form-card h2 { font-size:1.5rem; font-weight:800; color:var(--olive); margin-bottom:6px; }
+  .form-card .subtitle { font-size:0.88rem; color:var(--text-sub); margin-bottom:28px; }
+  .field { margin-bottom:18px; }
+  .field label { display:block; font-size:0.82rem; font-weight:600; color:var(--text-sub); margin-bottom:6px; letter-spacing:0.03em; text-transform:uppercase; }
+  .field input, .field select {
+    width:100%; padding:10px 14px; border-radius:var(--radius);
+    border:1.5px solid var(--border); background:var(--bg); color:var(--text);
+    font-size:0.95rem; outline:none;
+    transition:border-color var(--transition), box-shadow var(--transition);
+  }
+  .field input:focus, .field select:focus {
+    border-color:var(--olive); box-shadow:0 0 0 3px rgba(107,124,58,0.15);
+  }
+  .btn-primary {
+    width:100%; padding:11px; border-radius:var(--radius);
+    background:var(--olive); color:#fff; font-size:1rem; font-weight:700;
+    border:none; cursor:pointer; letter-spacing:0.01em;
+    transition:background var(--transition), transform var(--transition);
+  }
+  .btn-primary:hover { background:var(--olive-dim); transform:translateY(-1px); }
+  .back-link {
+    display:inline-flex; align-items:center; gap:6px;
+    margin-bottom:20px; color:var(--text-sub); font-size:0.88rem;
+    cursor:pointer; text-decoration:none; background:none; border:none;
+  }
+  .back-link:hover { color:var(--olive); }
+  .msg { font-size:0.85rem; margin-top:12px; padding:10px 14px; border-radius:8px; display:none; }
+  .msg.err { background:var(--danger-bg); color:var(--danger); display:block; }
+  .msg.ok  { background:var(--success-bg); color:var(--success); display:block; }
+
+  /* ── Dashboard ── */
+  #screen-dash { display:none; }
+  .dash-header {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:32px; flex-wrap:wrap; gap:16px;
+  }
+  .dash-header h2 { font-size:1.7rem; font-weight:800; color:var(--text); }
+  .dash-header .role-tag {
+    background:var(--olive-faint); color:var(--olive-dim);
+    border:1.5px solid var(--border); border-radius:20px;
+    font-size:0.78rem; font-weight:700; padding:4px 12px;
+    letter-spacing:0.05em; text-transform:uppercase;
+  }
+
+  /* Add Slot Panel (teacher only) */
+  #add-slot-panel {
+    background:var(--surface); border:1.5px solid var(--border);
+    border-radius:var(--radius-lg); padding:28px; margin-bottom:32px;
+    box-shadow:var(--shadow);
+  }
+  #add-slot-panel h3 {
+    font-size:1.05rem; font-weight:700; color:var(--olive); margin-bottom:20px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .slot-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; align-items:end; }
+  .slot-form .field { margin-bottom:0; }
+  .slot-form .btn-add {
+    padding:10px 20px; border-radius:var(--radius);
+    background:var(--olive); color:#fff; font-weight:700; font-size:0.92rem;
+    border:none; cursor:pointer; white-space:nowrap;
+    transition:background var(--transition);
+  }
+  .slot-form .btn-add:hover { background:var(--olive-dim); }
+
+  /* Timetable */
+  .table-wrap {
+    background:var(--surface); border:1.5px solid var(--border);
+    border-radius:var(--radius-lg); overflow:hidden; box-shadow:var(--shadow);
+  }
+  .table-header {
+    padding:18px 24px; display:flex; align-items:center; justify-content:space-between;
+    border-bottom:1.5px solid var(--border); flex-wrap:wrap; gap:10px;
+  }
+  .table-header h3 { font-size:1rem; font-weight:700; color:var(--text); }
+  .filter-row { display:flex; gap:10px; flex-wrap:wrap; }
+  .filter-row input, .filter-row select {
+    padding:6px 12px; border-radius:8px; border:1.5px solid var(--border);
+    background:var(--bg); color:var(--text); font-size:0.85rem; outline:none;
+    transition:border-color var(--transition);
+  }
+  .filter-row input:focus, .filter-row select:focus { border-color:var(--olive); }
+  table { width:100%; border-collapse:collapse; }
+  thead tr { background:var(--olive-faint); }
+  thead th {
+    padding:12px 16px; text-align:left; font-size:0.78rem; font-weight:700;
+    color:var(--olive-dim); letter-spacing:0.06em; text-transform:uppercase;
+    border-bottom:1.5px solid var(--border);
+  }
+  tbody tr {
+    border-bottom:1px solid var(--border);
+    transition:background var(--transition);
+  }
+  tbody tr:last-child { border-bottom:none; }
+  tbody tr:hover { background:var(--olive-faint); }
+  tbody td { padding:13px 16px; font-size:0.9rem; color:var(--text); }
+  .badge {
+    display:inline-block; padding:3px 10px; border-radius:20px; font-size:0.75rem;
+    font-weight:700; letter-spacing:0.04em;
+  }
+  .badge-teacher { background:var(--olive-faint); color:var(--olive-dim); border:1px solid var(--border); }
+  .badge-classes { background:var(--surface2); color:var(--text); border:1px solid var(--border); }
+  .empty-state {
+    text-align:center; padding:56px 20px; color:var(--text-sub);
+  }
+  .empty-state svg { width:48px;height:48px;margin-bottom:14px;opacity:0.35; }
+  .empty-state p { font-size:0.92rem; }
+
+  /* Toast */
+  #toast {
+    position:fixed; bottom:30px; left:50%; transform:translateX(-50%) translateY(20px);
+    padding:12px 24px; border-radius:10px; font-size:0.9rem; font-weight:600;
+    opacity:0; pointer-events:none; z-index:9999; white-space:nowrap;
+    transition:all 0.3s ease;
+  }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  #toast.ok  { background:var(--success); color:#fff; }
+  #toast.err { background:var(--danger);  color:#fff; }
+
+  /* Responsive */
+  @media(max-width:600px) {
+    .topbar { padding:0 14px; }
+    .role-cards { gap:14px; }
+    .role-card { width:100%; max-width:300px; padding:28px; }
+    .slot-form { grid-template-columns:1fr; }
+    thead th, tbody td { padding:10px 10px; font-size:0.8rem; }
+    .form-card { padding:28px 18px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── TOPBAR ── -->
+<header class="topbar">
+  <div class="logo">
+    <div class="logo-leaf">
+      <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M16 28C16 28 4 22 4 12C4 7.58 7.58 4 12 4C13.8 4 15.44 4.62 16.74 5.66C18.04 4.62 19.68 4 21.5 4C25.64 4 29 7.36 29 11.5C29 21.5 16 28 16 28Z" fill="#6b7c3a" opacity="0.25"/>
+        <path d="M16 26C16 26 5 20 5 11C5 7.14 8.14 4 12 4C14 4 15.8 4.82 17.1 6.14C18.4 4.82 20.2 4 22 4C25.86 4 29 7.14 29 11C29 20 16 26 16 26Z" stroke="#6b7c3a" stroke-width="1.8" fill="none" stroke-linejoin="round"/>
+        <line x1="16" y1="26" x2="16" y2="13" stroke="#6b7c3a" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+    </div>
+    EduSync
+  </div>
+  <div class="topbar-right">
+    <div class="user-badge" id="user-badge">
+      <div class="avatar" id="user-avatar">?</div>
+      <span id="user-name-badge">User</span>
+    </div>
+    <button class="btn-sm" id="btn-logout" onclick="logout()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Sign out
+    </button>
+    <button class="btn-icon" id="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light mode" aria-label="Toggle theme">
+      <svg id="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <svg id="icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- ── SCREEN: CHOOSE ROLE ── -->
+<section id="screen-auth">
+  <div class="auth-hero">
+    <h1>Welcome to EduSync</h1>
+    <p>Your smart timetable scheduling platform. Sign in to manage or view class slots.</p>
+  </div>
+  <div class="role-cards">
+    <div class="role-card" onclick="showLogin('teacher')">
+      <div class="icon">
+        <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      </div>
+      <h3>Teacher</h3>
+      <p>Add and manage your class slots</p>
+    </div>
+    <div class="role-card" onclick="showLogin('student')">
+      <div class="icon">
+        <svg viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+      </div>
+      <h3>Student</h3>
+      <p>View the full class timetable</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── SCREEN: LOGIN ── -->
+<section id="screen-login">
+  <div class="form-card">
+    <button class="back-link" onclick="showAuth()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+      Back
+    </button>
+    <h2 id="login-title">Sign in</h2>
+    <p class="subtitle" id="login-sub">Enter your credentials to continue</p>
+    <div class="field">
+      <label>Name</label>
+      <input type="text" id="login-name" placeholder="Your full name" autocomplete="off"/>
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/>
+    </div>
+    <div class="msg" id="login-msg"></div>
+    <button class="btn-primary" onclick="doLogin()" style="margin-top:8px;">Sign In</button>
+    <p style="font-size:0.78rem;color:var(--text-sub);margin-top:16px;text-align:center;">
+      Demo: any name &amp; password works. Teachers share <strong>teach123</strong>.
+    </p>
+  </div>
+</section>
+
+<!-- ── SCREEN: DASHBOARD ── -->
+<section id="screen-dash">
+  <div class="main">
+    <div class="dash-header">
+      <div>
+        <h2 id="dash-greeting">Good day!</h2>
+        <p style="color:var(--text-sub);font-size:0.9rem;margin-top:2px;" id="dash-sub">Here's the current timetable.</p>
+      </div>
+      <span class="role-tag" id="role-tag">Student</span>
+    </div>
+
+    <!-- Teacher: Add Slot -->
+    <div id="add-slot-panel" style="display:none">
+      <h3>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        Add a New Slot
+      </h3>
+      <div class="slot-form">
+        <div class="field">
+          <label>Date</label>
+          <input type="date" id="slot-date"/>
+        </div>
+        <div class="field">
+          <label>Start Time</label>
+          <input type="time" id="slot-start"/>
+        </div>
+        <div class="field">
+          <label>End Time</label>
+          <input type="time" id="slot-end"/>
+        </div>
+        <div class="field">
+          <label>Subject</label>
+          <input type="text" id="slot-subject" placeholder="e.g. Mathematics"/>
+        </div>
+        <div class="field">
+          <label>No. of Classes</label>
+          <input type="number" id="slot-classes" placeholder="1" min="1" max="10"/>
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <button class="btn-add" onclick="addSlot()">Add Slot</button>
+        </div>
+      </div>
+      <div class="msg" id="slot-msg" style="margin-top:14px;"></div>
+    </div>
+
+    <!-- Timetable Table -->
+    <div class="table-wrap">
+      <div class="table-header">
+        <h3>Class Timetable</h3>
+        <div class="filter-row">
+          <input type="date" id="filter-date" oninput="renderTable()" placeholder="Filter by date"/>
+          <input type="text" id="filter-teacher" oninput="renderTable()" placeholder="Search teacher…"/>
+        </div>
+      </div>
+      <div id="table-container">
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <p>No slots scheduled yet.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── TOAST ── -->
+<div id="toast"></div>
+
+<script>
+/* ── State ── */
+const TEACHER_PASS = 'teach123';
+let slots = JSON.parse(localStorage.getItem('edusync_slots') || '[]');
+let currentUser = null; // { name, role }
+
+/* ── Theme ── */
+const html = document.documentElement;
+const moon = document.getElementById('icon-moon');
+const sun  = document.getElementById('icon-sun');
+
+(function initTheme(){
+  const saved = localStorage.getItem('edusync_theme') || 'light';
+  html.setAttribute('data-theme', saved);
+  updateThemeIcon(saved);
+})();
+
+function toggleTheme(){
+  const t = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', t);
+  localStorage.setItem('edusync_theme', t);
+  updateThemeIcon(t);
+}
+function updateThemeIcon(t){
+  if(t === 'dark'){ moon.style.display='none'; sun.style.display='block'; }
+  else            { moon.style.display='block'; sun.style.display='none'; }
+}
+
+/* ── Screens ── */
+let pendingRole = null;
+function showAuth(){
+  hide('screen-login'); hide('screen-dash');
+  show('screen-auth');
+  document.getElementById('btn-logout').classList.remove('show');
+  document.getElementById('user-badge').classList.remove('show');
+}
+function showLogin(role){
+  pendingRole = role;
+  hide('screen-auth'); hide('screen-dash');
+  show('screen-login', 'flex');
+  document.getElementById('login-title').textContent = role === 'teacher' ? 'Teacher Sign In' : 'Student Sign In';
+  document.getElementById('login-sub').textContent   = role === 'teacher' ? 'Use the shared teacher password' : 'Enter your name to view the timetable';
+  document.getElementById('login-name').value = '';
+  document.getElementById('login-pass').value = '';
+  clearMsg('login-msg');
+}
+function showDash(){
+  hide('screen-auth'); hide('screen-login');
+  show('screen-dash');
+  document.getElementById('btn-logout').classList.add('show');
+  document.getElementById('user-badge').classList.add('show');
+  document.getElementById('user-avatar').textContent = currentUser.name.charAt(0).toUpperCase();
+  document.getElementById('user-name-badge').textContent = currentUser.name;
+
+  const isTeacher = currentUser.role === 'teacher';
+  document.getElementById('dash-greeting').textContent = `Hello, ${currentUser.name}!`;
+  document.getElementById('dash-sub').textContent = isTeacher
+    ? 'Manage your class slots below.' : 'View the full class timetable.';
+  document.getElementById('role-tag').textContent = isTeacher ? 'Teacher' : 'Student';
+  document.getElementById('add-slot-panel').style.display = isTeacher ? 'block' : 'none';
+
+  // default date filter to today
+  document.getElementById('filter-date').value = '';
+  document.getElementById('filter-teacher').value = '';
+  renderTable();
+}
+
+/* ── Auth ── */
+function doLogin(){
+  const name = document.getElementById('login-name').value.trim();
+  const pass = document.getElementById('login-pass').value.trim();
+  if(!name){ return showMsg('login-msg','Please enter your name.','err'); }
+  if(!pass){ return showMsg('login-msg','Please enter a password.','err'); }
+  if(pendingRole === 'teacher' && pass !== TEACHER_PASS){
+    return showMsg('login-msg','Incorrect teacher password.','err');
+  }
+  if(pendingRole === 'student' && pass.length < 4){
+    return showMsg('login-msg','Password must be at least 4 characters.','err');
+  }
+  clearMsg('login-msg');
+  currentUser = { name, role: pendingRole };
+  showDash();
+}
+function logout(){
+  currentUser = null;
+  showAuth();
+}
+
+/* ── Add Slot ── */
+function addSlot(){
+  const date    = document.getElementById('slot-date').value;
+  const start   = document.getElementById('slot-start').value;
+  const end     = document.getElementById('slot-end').value;
+  const subject = document.getElementById('slot-subject').value.trim();
+  const classes = parseInt(document.getElementById('slot-classes').value) || 0;
+
+  if(!date || !start || !end || !subject || !classes){
+    return showMsg('slot-msg','Please fill in all fields.','err');
+  }
+  if(start >= end){
+    return showMsg('slot-msg','End time must be after start time.','err');
+  }
+  if(classes < 1){ return showMsg('slot-msg','Number of classes must be at least 1.','err'); }
+
+  // Conflict check: same date, overlapping time
+  const conflict = slots.find(s =>
+    s.date === date &&
+    s.start < end && start < s.end
+  );
+  if(conflict){
+    return showMsg('slot-msg',
+      `Conflict: ${conflict.teacher} already has a slot from ${fmt(conflict.start)} to ${fmt(conflict.end)} on this date.`,
+      'err');
+  }
+
+  const slot = {
+    id: Date.now(),
+    date, start, end, subject, classes,
+    teacher: currentUser.name
+  };
+  slots.push(slot);
+  slots.sort((a,b)=> (a.date+a.start).localeCompare(b.date+b.start));
+  save();
+  renderTable();
+  clearFields();
+  showMsg('slot-msg', 'Slot added successfully!', 'ok');
+  toast('Slot added!', 'ok');
+}
+
+function clearFields(){
+  ['slot-date','slot-start','slot-end','slot-subject','slot-classes'].forEach(id=>{
+    document.getElementById(id).value='';
+  });
+}
+
+/* ── Render Table ── */
+function renderTable(){
+  const fDate    = document.getElementById('filter-date').value;
+  const fTeacher = document.getElementById('filter-teacher').value.toLowerCase();
+
+  let filtered = slots.filter(s =>
+    (!fDate    || s.date === fDate) &&
+    (!fTeacher || s.teacher.toLowerCase().includes(fTeacher) || s.subject.toLowerCase().includes(fTeacher))
+  );
+
+  const container = document.getElementById('table-container');
+  if(filtered.length === 0){
+    container.innerHTML = `<div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <p>${slots.length === 0 ? 'No slots scheduled yet.' : 'No results match your filter.'}</p>
+    </div>`;
+    return;
+  }
+
+  const rows = filtered.map(s => `
+    <tr>
+      <td>${formatDate(s.date)}</td>
+      <td>${fmt(s.start)} – ${fmt(s.end)}</td>
+      <td>${esc(s.subject)}</td>
+      <td><span class="badge badge-teacher">${esc(s.teacher)}</span></td>
+      <td><span class="badge badge-classes">${s.classes} class${s.classes>1?'es':''}</span></td>
+      ${currentUser.role === 'teacher' && s.teacher === currentUser.name
+        ? `<td><button onclick="deleteSlot(${s.id})" style="background:none;border:none;cursor:pointer;color:var(--danger);font-size:0.82rem;font-weight:600;padding:4px 8px;border-radius:6px;" title="Remove slot">✕ Remove</button></td>`
+        : '<td></td>'
+      }
+    </tr>`).join('');
+
+  container.innerHTML = `<table>
+    <thead><tr>
+      <th>Date</th><th>Time</th><th>Subject</th><th>Teacher</th><th>Classes</th><th></th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+function deleteSlot(id){
+  slots = slots.filter(s => s.id !== id);
+  save(); renderTable();
+  toast('Slot removed.', 'ok');
+}
+
+/* ── Helpers ── */
+function save(){ localStorage.setItem('edusync_slots', JSON.stringify(slots)); }
+function show(id, disp='block'){ document.getElementById(id).style.display = disp; }
+function hide(id){ document.getElementById(id).style.display = 'none'; }
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmt(t){ // HH:MM → 12h
+  if(!t) return '';
+  const [h,m] = t.split(':').map(Number);
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  return `${h%12||12}:${String(m).padStart(2,'0')} ${ampm}`;
+}
+function formatDate(d){
+  if(!d) return '';
+  const dt = new Date(d + 'T00:00:00');
+  return dt.toLocaleDateString('en-IN', { weekday:'short', day:'numeric', month:'short', year:'numeric' });
+}
+function showMsg(id, text, type){
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.className = `msg ${type}`;
+}
+function clearMsg(id){ const el = document.getElementById(id); el.className='msg'; el.textContent=''; }
+
+let toastTimer;
+function toast(msg, type='ok'){
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = `show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ el.className=''; }, 2800);
+}
+
+/* Init */
+showAuth();
+</script>
+</body>
+</html>
